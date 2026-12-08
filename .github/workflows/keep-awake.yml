@@ -1,0 +1,46 @@
+name: Keep Streamlit app awake
+
+on:
+  schedule:
+    - cron: "17 */8 * * *"   # every 8 hours (UTC)
+  workflow_dispatch:          # allows manual runs
+
+jobs:
+  visit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      APP_URL: "https://sourabh-raj-surface-defect-iitm.streamlit.app"
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Playwright
+        run: |
+          pip install playwright==1.49.0
+          playwright install --with-deps chromium
+
+      - name: Visit the app
+        run: |
+          python - <<'EOF'
+          import os
+          from playwright.sync_api import sync_playwright
+
+          with sync_playwright() as p:
+              browser = p.chromium.launch()
+              page = browser.new_page()
+              page.goto(os.environ["APP_URL"], timeout=120_000)
+              page.wait_for_timeout(15_000)
+
+              button = page.get_by_role("button", name="get this app back up")
+              if button.count() > 0:
+                  button.first.click()
+                  print("App was asleep, clicked wake button")
+                  page.wait_for_timeout(120_000)
+              else:
+                  print("No wake button found")
+                  page.wait_for_timeout(30_000)
+
+              browser.close()
+          EOF
