@@ -19,6 +19,7 @@ jobs:
       - name: Install Playwright
         run: |
           pip install playwright==1.49.0
+          sudo apt-get update
           playwright install --with-deps chromium
 
       - name: Visit the app
